@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Users & Posts</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --primary: #6366f1;
+        --primary-light: #818cf8;
+        --secondary: #94a3b8;
+        --background: #f8fafc;
+        --card-bg: #ffffff;
+        --text-primary: #1e293b;
+        --text-secondary: #64748b;
+        --accent: #f1f5f9;
+        --border: #e2e8f0;
+      }
+      body {
+        background-color: var(--background);
+        color: var(--text-primary);
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      .user {
+        background-color: var(--card-bg) !important;
+        border-radius: 12px !important;
+        border: 1px solid var(--border);
+        transition: all 0.2s ease;
+        cursor: pointer;
+      }
+      .user:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+          0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+        border-color: var(--primary-light);
+      }
+      .user.active {
+        background-color: #f1f5f9 !important;
+      }
+      .user .card-title {
+        color: var(--primary);
+        font-weight: 600;
+      }
+      .user .card-text {
+        color: var(--text-secondary);
+      }
+      .post {
+        background-color: var(--card-bg) !important;
+        border-radius: 12px !important;
+        border: 1px solid var(--border);
+      }
+      .post .card-title {
+        color: var(--text-primary);
+        font-weight: 700;
+      }
+      .post .card-text {
+        color: var(--text-secondary);
+        line-height: 1.6;
+      }
+      .badge {
+        background-color: var(--accent);
+        color: var(--primary);
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+      #users {
+        background-color: var(--background);
+        border-right: 1px solid var(--border);
+      }
+      #posts {
+        background-color: var(--background);
+      }
+      .sticky-top {
+        top: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container-fluid row g-0">
+      <div
+        id="users"
+        class="border-end col-md-3 d-flex flex-column overflow-auto p-3 vh-100 sticky-top"
+      ></div>
+
+      <div
+        id="posts"
+        class="col-md-9 p-4 d-flex flex-column overflow-auto"
+      ></div>
+    </div>
+    <div class="position-fixed bottom-0 end-0 m-4">
+      <button id="resetBtn" class="btn btn-primary rounded-pill px-4 shadow">Reset Posts</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      let users = document.getElementById("users");
+      let posts = document.getElementById("posts");
+      let postsData = [];
+      let usersData = [];
+
+      let reqUsers = new XMLHttpRequest();
+      reqUsers.open("GET", "https://jsonplaceholder.typicode.com/users");
+      reqUsers.onload = () => {
+        if (reqUsers.status == 200) {
+          usersData = JSON.parse(reqUsers.responseText);
+          usersData.forEach((user) => {
+            users.innerHTML += `
+              <div class="user card shadow-sm mb-3 border-0" data-userid="${user.id}">
+                <div class="card-body py-3 px-3">
+                  <h6 class="card-title mb-1 fw-semibold">${user.name}</h6>
+                  <p class="card-text small mb-0">${user.email}</p>
+                </div>
+              </div>
+            `;
+          });
+
+          document.querySelectorAll(".user").forEach((userDiv) => {
+            userDiv.addEventListener("click", () => {
+              document.querySelectorAll(".user").forEach((u) =>
+                u.classList.remove("active")
+              );
+              userDiv.classList.add("active");
+              let userId = userDiv.getAttribute("data-userid");
+              filterPostsbyUsers(userId);
+            });
+          });
+        } else {
+          users.innerHTML = `
+            <div class="alert alert-danger my-auto">Error loading users</div>
+          `;
+        }
+      };
+      reqUsers.send();
+
+      let reqPosts = new XMLHttpRequest();
+      reqPosts.open("GET", "https://jsonplaceholder.typicode.com/posts");
+      reqPosts.onload = () => {
+        if (reqPosts.status == 200) {
+          postsData = JSON.parse(reqPosts.responseText);
+          showAllPosts();
+        } else {
+          posts.innerHTML = `
+            <div class="alert alert-danger">Error loading posts</div>
+          `;
+        }
+      };
+      reqPosts.send();
+
+      function showAllPosts() {
+        posts.innerHTML = "";
+        postsData.forEach((post) => {
+          let userName =
+            usersData.find((u) => u.id === post.userId)?.name;
+          posts.innerHTML += `
+            <div class="post card shadow-sm mb-4 border-0" data-postid="${post.id}">
+              <div class="card-body">
+                <h5 class="card-title fw-semibold">${post.title}</h5>
+                <p class="card-text">${post.body}</p>
+                <span class="badge">Post ID: ${post.id} - ${userName}</span>
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      function filterPostsbyUsers(userID) {
+        let userPosts = postsData.filter((post) => post.userId == userID);
+        posts.innerHTML = "";
+        userPosts.forEach((post) => {
+          let userName = usersData.find((u) => u.id == userID).name;
+          posts.innerHTML += `
+            <div class="post card shadow-sm mb-4 border-0" data-postid="${post.id}">
+              <div class="card-body">
+                <h5 class="card-title fw-semibold">${post.title}</h5>
+                <p class="card-text">${post.body}</p>
+                <span class="badge">Post ID: ${post.id} - ${userName}</span>
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        document.querySelectorAll(".user").forEach((u) =>
+          u.classList.remove("active")
+        );
+        showAllPosts();
+      });
+    </script>
+  </body>
+</html>
